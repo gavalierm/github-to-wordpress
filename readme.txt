@@ -64,9 +64,9 @@ Yes. GitHub allows 60 anonymous API requests per hour per server IP and the plug
 
 When the `Version` header of the file on the branch is higher than the installed version (PHP `version_compare`). WordPress checks twice a day; **Check again** checks immediately.
 
-= Is it on WordPress.org? =
+= Why is this not on the WordPress plugin marketplace? =
 
-No. The plugin directory does not allow plugins that install updates from other servers, so it is distributed on GitHub.
+Because the WordPress plugin marketplace forbids plugins that pull plugin and theme code directly from other servers, such as GitHub.
 
 = Does it support tags, releases, GitLab or Bitbucket? =
 

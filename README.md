@@ -103,9 +103,9 @@ Public repositories need no token. GitHub allows 60 anonymous API requests per h
 ## FAQ
 
 <details>
-<summary><b>Why is it not on WordPress.org?</b></summary>
+<summary><b>Why is this not on the WordPress plugin marketplace?</b></summary>
 
-The plugin directory does not allow plugins that install or update code from servers other than WordPress.org ([guideline 8](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/)). An updater from GitHub cannot be listed there by design, so it lives here.
+Because the WordPress plugin marketplace forbids plugins that pull plugin and theme code directly from other servers, such as GitHub ([guideline 8](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/)).
 </details>
 
 <details>
