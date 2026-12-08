@@ -4,7 +4,7 @@ Tags: github, updates, private repository, deployment, themes
 Requires at least: 6.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.2
+Stable tag: 2.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,9 @@ Not yet. Updates come from a GitHub branch.
 2. The View details window, filled from the repository's readme.txt.
 
 == Changelog ==
+
+= 2.0.3 =
+* New: a Settings link in the plugin row on the Plugins screen.
 
 = 2.0.2 =
 * New: Settings > GitHub to WordPress connects an installed theme or plugin without a GitHub `Update URI` header to its repository.

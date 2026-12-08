@@ -3,7 +3,7 @@
  * Plugin Name:       GitHub to WordPress Updater
  * Plugin URI:        https://github.com/gavalierm/github-to-wordpress
  * Description:       Update your themes and plugins from GitHub, public or private, through the native WordPress update screens. Uses the core Update URI header.
- * Version:           2.0.2
+ * Version:           2.0.3
  * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Marcel Gavalier
@@ -55,6 +55,7 @@ final class GTWP_Updater {
 		add_filter( 'pre_set_site_transient_update_themes', array( __CLASS__, 'inject_themes' ) );
 		add_filter( 'pre_set_site_transient_update_plugins', array( __CLASS__, 'inject_plugins' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'settings_menu' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( __CLASS__, 'action_links' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'add_option_' . self::OPTION, array( __CLASS__, 'option_changed' ) );
 		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'option_changed' ) );
@@ -575,6 +576,19 @@ final class GTWP_Updater {
 			},
 			$text
 		);
+	}
+
+	/**
+	 * "Settings" link in the row of this plugin on the Plugins screen.
+	 *
+	 * @param array $links Action links.
+	 * @return array
+	 */
+	public static function action_links( $links ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Settings', 'github-to-wordpress' ) . '</a>' );
+		}
+		return $links;
 	}
 
 	/**
