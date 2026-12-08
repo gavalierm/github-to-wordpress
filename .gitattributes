@@ -3,3 +3,7 @@
 /.wordpress-org export-ignore
 /.gitattributes export-ignore
 /README.md export-ignore
+/.brain export-ignore
+/.claude export-ignore
+/.workflow.json export-ignore
+/agentic export-ignore
