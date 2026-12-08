@@ -29,6 +29,11 @@ WP GitHub Updater makes WordPress itself watch your repository. Raise the `Versi
   <img src=".wordpress-org/screenshot-1.png" alt="A plugin from GitHub on the WordPress Updates screen" width="85%">
 </p>
 
+<details>
+<summary><b>And the familiar <i>View details</i> window, filled from your <code>readme.txt</code></b></summary>
+<p align="center"><img src=".wordpress-org/screenshot-2.png" alt="View details window of a GitHub plugin" width="60%"></p>
+</details>
+
 ## Quick start
 
 **1. Install the plugin** – download [`wp-github-updater.zip`](https://github.com/gavalierm/wp-github-updater/releases/latest/download/wp-github-updater.zip), then *Plugins → Add New → Upload Plugin* and activate.
