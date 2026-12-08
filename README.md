@@ -17,6 +17,12 @@
   <b>private repositories included</b>. No FTP, no SSH, no license keys.
 </p>
 
+> [!WARNING]
+> **Recommendation: install plugins like this only if you trust them!**
+> An updater installs code from GitHub straight into WordPress. Whoever can push to a connected repository can reach your client's data. [Read why ↓](#%EF%B8%8F-security-trust-before-you-install)
+>
+> — Marcel, creator of the plugin
+
 ---
 
 ## Why
@@ -90,6 +96,26 @@ flowchart LR
     C -->|higher than installed| D[Update offered on Dashboard → Updates]
     D --> E[Downloads the branch ZIP<br/>and keeps the folder name]
 ```
+
+## ⚠️ Security: trust before you install
+
+<p align="center">
+  <img src=".github/security-risk.png" alt="One push to GitHub means code running on every connected site and access to client data" width="100%">
+</p>
+
+Every WordPress plugin runs as PHP with the same rights as WordPress itself. It can read and change the database, users, orders, uploaded files and the secrets in `wp-config.php`.
+
+An updater adds one more door: **it installs whatever is on the branch of a connected repository**. So anyone who can push there, whether the author, a collaborator or an attacker with a stolen GitHub account, can put code on your client's site with the next *Update now*. This applies to every repository you connect **and to this plugin itself**, which updates from this repository.
+
+**How to stay safe**
+
+- Install this plugin, and any plugin like it, only if you trust its author and everyone with push access to the connected repositories.
+- Protect those GitHub accounts with two-factor authentication and protect the `main` branch.
+- Look at what changed on GitHub before you click *Update now*, and leave automatic updates off for these items.
+- Give the token **read-only** access to only the repositories the site needs. If the site leaks it, it exposes code, not write access.
+
+> **Recommendation: install plugins like this only if you trust them!**
+> — Marcel, creator of the plugin
 
 ## Token for private repositories
 

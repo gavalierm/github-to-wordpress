@@ -16,6 +16,8 @@ You keep your theme or plugin on GitHub. Your client's site should get the new v
 
 GitHub to WordPress Updater connects the two. Point the theme or plugin to its repository with the core `Update URI` header, raise the `Version` and push. The site shows the update on **Dashboard > Updates** like any other update, with the familiar **Update now** button.
 
+**Security: install plugins like this only if you trust them.** Whoever can push to a connected repository can put code on the site. See the FAQ.
+
 = Features =
 
 * Updates **themes and plugins** from GitHub through the core update screens.
@@ -51,6 +53,12 @@ Updates come from the `main` branch. For another branch use `https://github.com/
 The plugin updates itself from GitHub the same way.
 
 == Frequently Asked Questions ==
+
+= Is it safe? =
+
+Only as safe as the people who can push to the repositories. Every plugin runs with the same rights as WordPress, so code installed from GitHub can read and change the database, users, files and the secrets in `wp-config.php`. Anyone with push access to a connected repository, or to this plugin's repository, can put code on the site with the next update. Use two-factor authentication, protect the main branch and check the changes before you click Update now.
+
+**Recommendation: install plugins like this only if you trust them!** – Marcel, creator of the plugin
 
 = Which token do I need for a private repository? =
 
