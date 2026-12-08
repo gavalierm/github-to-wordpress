@@ -4,7 +4,7 @@ Tags: github, updates, private repository, deployment, themes
 Requires at least: 6.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,10 @@ Not yet. Updates come from a GitHub branch.
 2. The View details window, filled from the repository's readme.txt.
 
 == Changelog ==
+
+= 2.0.4 =
+* Fix: an update from GitHub did not appear when the request to wordpress.org failed or timed out. Every GitHub theme and plugin is now offered from the update transient filter, not only the connected ones.
+* Fix: "Check again" on Dashboard > Updates always checks GitHub, also when the last check ran less than a minute ago.
 
 = 2.0.3 =
 * New: a Settings link in the plugin row on the Plugins screen.
