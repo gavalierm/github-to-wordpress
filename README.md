@@ -18,8 +18,7 @@
 </p>
 
 > [!WARNING]
-> **Recommendation: install plugins like this only if you trust them!**
-> An updater installs code from GitHub straight into WordPress. Whoever can push to a connected repository can reach your client's data. [Read why ↓](#%EF%B8%8F-security-trust-before-you-install)
+> **Connect only your own repositories that nobody else can push to.** The owner of any repository you connect can put code on your site with the next update. Plugins and themes from other people's GitHub repositories are strongly not recommended. [Why ↓](#%EF%B8%8F-security-connect-only-your-own-repositories)
 >
 > — Marcel, creator of the plugin
 
@@ -97,25 +96,17 @@ flowchart LR
     D --> E[Downloads the branch ZIP<br/>and keeps the folder name]
 ```
 
-## ⚠️ Security: trust before you install
+## ⚠️ Security: connect only your own repositories
 
 <p align="center">
-  <img src=".github/security-risk.png" alt="One push to GitHub means code running on every connected site and access to client data" width="100%">
+  <img src=".github/security-own-repos-only.png" alt="A GitHub repository you don't own means someone else's code on your site" width="100%">
 </p>
 
-Every WordPress plugin runs as PHP with the same rights as WordPress itself. It can read and change the database, users, orders, uploaded files and the secrets in `wp-config.php`.
+Say you install this plugin and then connect a plugin or theme you found on GitHub. From that moment, **its owner decides what code runs on your site**. One push, and the next *Update now* gives that code full access to the database, users, orders, files and passwords. The same happens if someone steals the owner's GitHub account.
 
-An updater adds one more door: **it installs whatever is on the branch of a connected repository**. So anyone who can push there, whether the author, a collaborator or an attacker with a stolen GitHub account, can put code on your client's site with the next *Update now*. This applies to every repository you connect **and to this plugin itself**, which updates from this repository.
+**My recommendation:** connect only your own repositories that nobody else can push to. I strongly do not recommend installing other people's plugins or themes this way.
 
-**How to stay safe**
-
-- Install this plugin, and any plugin like it, only if you trust its author and everyone with push access to the connected repositories.
-- Protect those GitHub accounts with two-factor authentication and protect the `main` branch.
-- Look at what changed on GitHub before you click *Update now*, and leave automatic updates off for these items.
-- Give the token **read-only** access to only the repositories the site needs. If the site leaks it, it exposes code, not write access.
-
-> **Recommendation: install plugins like this only if you trust them!**
-> — Marcel, creator of the plugin
+— Marcel, creator of the plugin
 
 ## Token for private repositories
 
