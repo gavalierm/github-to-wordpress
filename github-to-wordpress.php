@@ -3,7 +3,7 @@
  * Plugin Name:       GitHub to WordPress Updater
  * Plugin URI:        https://github.com/gavalierm/github-to-wordpress
  * Description:       Update your themes and plugins from GitHub, public or private, through the native WordPress update screens. Uses the core Update URI header.
- * Version:           2.0.1
+ * Version:           2.0.2
  * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Marcel Gavalier
@@ -29,6 +29,8 @@ final class GTWP_Updater {
 	const TTL_OK   = 3600;
 	const TTL_FAIL = 600;
 	const ASSETS   = '.wordpress-org';
+	const OPTION   = 'gtwp_connect';
+	const PAGE     = 'gtwp-connect';
 
 	/**
 	 * Managed items: [ 'themes' => [ stylesheet => info ], 'plugins' => [ file => info ] ].
@@ -49,6 +51,13 @@ final class GTWP_Updater {
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'clear_cache' ) );
 		// Priority 1: clear the cache before core checks for updates on the same hook (priority 10).
 		add_action( 'load-update-core.php', array( __CLASS__, 'force_check' ), 1 );
+		// Connected items have no GitHub header, so core never asks GitHub about them: offer their update here.
+		add_filter( 'pre_set_site_transient_update_themes', array( __CLASS__, 'inject_themes' ) );
+		add_filter( 'pre_set_site_transient_update_plugins', array( __CLASS__, 'inject_plugins' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'settings_menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'add_option_' . self::OPTION, array( __CLASS__, 'option_changed' ) );
+		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'option_changed' ) );
 	}
 
 	/**
@@ -98,7 +107,31 @@ final class GTWP_Updater {
 	}
 
 	/**
-	 * Lists the themes and plugins whose Update URI points to GitHub.
+	 * GitHub URL connected by the administrator to an installed theme or plugin ('' when none).
+	 *
+	 * @param string $type 'themes' or 'plugins'.
+	 * @param string $key  Theme stylesheet or plugin file.
+	 * @return string
+	 */
+	private static function connection( $type, $key ) {
+		$connect = get_option( self::OPTION, array() );
+		return is_array( $connect ) && isset( $connect[ $type ][ $key ] ) ? (string) $connect[ $type ][ $key ] : '';
+	}
+
+	/**
+	 * Canonical URL of a parsed repository, as stored in the option.
+	 *
+	 * @param array $info [ 'repo' => owner/repo, 'branch' => branch ]
+	 * @return string
+	 */
+	private static function uri_of( $info ) {
+		return 'https://github.com/' . $info['repo'] . ( 'main' === $info['branch'] ? '' : '/tree/' . $info['branch'] );
+	}
+
+	/**
+	 * Lists the themes and plugins whose Update URI points to GitHub, or that the administrator connected to GitHub.
+	 *
+	 * The Update URI header always wins. 'connected' holds the keys that came from the option.
 	 *
 	 * @return array
 	 */
@@ -107,11 +140,21 @@ final class GTWP_Updater {
 			return self::$managed;
 		}
 		$list = array(
-			'themes'  => array(),
-			'plugins' => array(),
+			'themes'    => array(),
+			'plugins'   => array(),
+			'connected' => array(
+				'themes'  => array(),
+				'plugins' => array(),
+			),
 		);
 		foreach ( wp_get_themes() as $stylesheet => $theme ) {
 			$info = self::parse_uri( $theme->get( 'UpdateURI' ) );
+			if ( ! $info ) {
+				$info = self::parse_uri( self::connection( 'themes', $stylesheet ) );
+				if ( $info ) {
+					$list['connected']['themes'][ $stylesheet ] = true;
+				}
+			}
 			if ( $info ) {
 				$list['themes'][ $stylesheet ] = $info + array( 'file' => 'style.css' );
 			}
@@ -120,9 +163,18 @@ final class GTWP_Updater {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 		foreach ( get_plugins() as $file => $data ) {
-			$info = self::parse_uri( isset( $data['UpdateURI'] ) ? $data['UpdateURI'] : '' );
 			// A single-file plugin has no folder to replace, so it is skipped.
-			if ( $info && '.' !== dirname( $file ) ) {
+			if ( '.' === dirname( $file ) ) {
+				continue;
+			}
+			$info = self::parse_uri( isset( $data['UpdateURI'] ) ? $data['UpdateURI'] : '' );
+			if ( ! $info ) {
+				$info = self::parse_uri( self::connection( 'plugins', $file ) );
+				if ( $info ) {
+					$list['connected']['plugins'][ $file ] = true;
+				}
+			}
+			if ( $info ) {
 				$list['plugins'][ $file ] = $info + array(
 					'file' => basename( $file ),
 					'data' => $data,
@@ -134,11 +186,46 @@ final class GTWP_Updater {
 	}
 
 	/**
+	 * Installed themes and plugins without a GitHub Update URI header, which the administrator can connect.
+	 *
+	 * @return array [ 'themes' => [ stylesheet => name ], 'plugins' => [ file => name ] ]
+	 */
+	private static function unconnected() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$items = array(
+			'themes'  => array(),
+			'plugins' => array(),
+		);
+		foreach ( wp_get_themes() as $stylesheet => $theme ) {
+			if ( ! self::parse_uri( $theme->get( 'UpdateURI' ) ) ) {
+				$items['themes'][ $stylesheet ] = $theme->get( 'Name' );
+			}
+		}
+		foreach ( get_plugins() as $file => $data ) {
+			if ( '.' !== dirname( $file ) && ! self::parse_uri( isset( $data['UpdateURI'] ) ? $data['UpdateURI'] : '' ) ) {
+				$items['plugins'][ $file ] = $data['Name'];
+			}
+		}
+		return $items;
+	}
+
+	/**
 	 * Forgets the cached remote data.
 	 */
 	public static function clear_cache() {
 		delete_site_transient( self::CACHE );
 		self::$managed = null;
+	}
+
+	/**
+	 * Connections changed: forget the cached data and let core recheck the updates on the next admin page.
+	 */
+	public static function option_changed() {
+		self::clear_cache();
+		delete_site_transient( 'update_themes' );
+		delete_site_transient( 'update_plugins' );
 	}
 
 	/**
@@ -305,6 +392,63 @@ final class GTWP_Updater {
 	}
 
 	/**
+	 * Offers the update of connected themes and keeps wordpress.org from answering for them.
+	 *
+	 * @param object|false $value Update transient about to be saved.
+	 * @return object|false
+	 */
+	public static function inject_themes( $value ) {
+		if ( ! is_object( $value ) ) {
+			return $value;
+		}
+		foreach ( array_keys( self::managed()['connected']['themes'] ) as $stylesheet ) {
+			if ( isset( $value->response[ $stylesheet ] ) ) {
+				unset( $value->response[ $stylesheet ] );
+			}
+			if ( isset( $value->no_update[ $stylesheet ] ) ) {
+				unset( $value->no_update[ $stylesheet ] );
+			}
+			$offer = self::theme_update( false, null, $stylesheet );
+			if ( $offer && version_compare( $offer['version'], wp_get_theme( $stylesheet )->get( 'Version' ), '>' ) ) {
+				$offer['new_version'] = $offer['version'];
+				unset( $offer['version'] );
+				$value->response[ $stylesheet ] = $offer;
+			}
+		}
+		return $value;
+	}
+
+	/**
+	 * Offers the update of connected plugins and keeps wordpress.org from answering for them.
+	 *
+	 * @param object|false $value Update transient about to be saved.
+	 * @return object|false
+	 */
+	public static function inject_plugins( $value ) {
+		if ( ! is_object( $value ) ) {
+			return $value;
+		}
+		$managed = self::managed();
+		foreach ( array_keys( $managed['connected']['plugins'] ) as $file ) {
+			if ( isset( $value->response[ $file ] ) ) {
+				unset( $value->response[ $file ] );
+			}
+			if ( isset( $value->no_update[ $file ] ) ) {
+				unset( $value->no_update[ $file ] );
+			}
+			$data  = $managed['plugins'][ $file ]['data'];
+			$offer = self::plugin_update( false, $data, $file );
+			if ( $offer && version_compare( $offer['version'], $data['Version'], '>' ) ) {
+				$offer['new_version'] = $offer['version'];
+				unset( $offer['version'] );
+				$offer['plugin']          = $file;
+				$value->response[ $file ] = (object) $offer;
+			}
+		}
+		return $value;
+	}
+
+	/**
 	 * Fills the "View details" window for GitHub plugins from their readme.txt.
 	 *
 	 * @param false|object|array $result Result so far.
@@ -431,6 +575,132 @@ final class GTWP_Updater {
 			},
 			$text
 		);
+	}
+
+	/**
+	 * Adds the settings screen under Settings.
+	 */
+	public static function settings_menu() {
+		add_options_page(
+			__( 'GitHub to WordPress', 'github-to-wordpress' ),
+			__( 'GitHub to WordPress', 'github-to-wordpress' ),
+			'manage_options',
+			self::PAGE,
+			array( __CLASS__, 'settings_screen' )
+		);
+	}
+
+	/**
+	 * Registers the option and one field per installed theme or plugin without a GitHub header.
+	 */
+	public static function register_settings() {
+		register_setting(
+			self::OPTION,
+			self::OPTION,
+			array(
+				'type'              => 'array',
+				'default'           => array(),
+				'sanitize_callback' => array( __CLASS__, 'sanitize_connect' ),
+			)
+		);
+		add_settings_section( 'gtwp_connect_items', __( 'Installed without a GitHub header', 'github-to-wordpress' ), '__return_false', self::PAGE );
+		foreach ( self::unconnected() as $type => $items ) {
+			foreach ( $items as $key => $name ) {
+				add_settings_field(
+					'gtwp_' . $type . '_' . md5( $key ),
+					esc_html( $name ) . '<br><code>' . esc_html( $key ) . '</code>',
+					array( __CLASS__, 'render_field' ),
+					self::PAGE,
+					'gtwp_connect_items',
+					array(
+						'type'      => $type,
+						'key'       => $key,
+						'label_for' => 'gtwp_' . $type . '_' . md5( $key ),
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Prints the GitHub URL input of one theme or plugin.
+	 *
+	 * @param array $args Field arguments: type, key, label_for.
+	 */
+	public static function render_field( $args ) {
+		printf(
+			'<input type="text" class="regular-text code" id="%1$s" name="%2$s" value="%3$s" placeholder="https://github.com/owner/repo">',
+			esc_attr( $args['label_for'] ),
+			esc_attr( self::OPTION . '[' . $args['type'] . '][' . $args['key'] . ']' ),
+			esc_attr( self::connection( $args['type'], $args['key'] ) )
+		);
+		echo '<p class="description">' . esc_html__( 'Repository URL, for example https://github.com/owner/repo or https://github.com/owner/repo/tree/branch. Leave empty to disconnect.', 'github-to-wordpress' ) . '</p>';
+	}
+
+	/**
+	 * Keeps only valid GitHub URLs of the items listed on the screen. An invalid URL keeps the previous value.
+	 *
+	 * @param mixed $input Submitted value.
+	 * @return array
+	 */
+	public static function sanitize_connect( $input ) {
+		$input = is_array( $input ) ? $input : array();
+		$clean = array(
+			'themes'  => array(),
+			'plugins' => array(),
+		);
+		foreach ( self::unconnected() as $type => $items ) {
+			$posted = isset( $input[ $type ] ) && is_array( $input[ $type ] ) ? $input[ $type ] : array();
+			foreach ( $items as $key => $name ) {
+				$uri = isset( $posted[ $key ] ) && is_string( $posted[ $key ] ) ? trim( $posted[ $key ] ) : '';
+				if ( '' === $uri ) {
+					continue;
+				}
+				$info = self::parse_uri( $uri );
+				if ( $info ) {
+					$clean[ $type ][ $key ] = self::uri_of( $info );
+					continue;
+				}
+				add_settings_error(
+					self::OPTION,
+					'gtwp_invalid_uri',
+					sprintf(
+						/* translators: 1: theme or plugin name, 2: folder or file. */
+						__( '%1$s (%2$s): enter a GitHub URL such as https://github.com/owner/repo or https://github.com/owner/repo/tree/branch.', 'github-to-wordpress' ),
+						$name,
+						$key
+					)
+				);
+				$previous = self::connection( $type, $key );
+				if ( '' !== $previous ) {
+					$clean[ $type ][ $key ] = $previous;
+				}
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * Renders Settings > GitHub to WordPress.
+	 */
+	public static function settings_screen() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'github-to-wordpress' ) );
+		}
+		$items = self::unconnected();
+		echo '<div class="wrap"><h1>' . esc_html__( 'GitHub to WordPress', 'github-to-wordpress' ) . '</h1>';
+		echo '<p>' . esc_html__( 'Connect an installed theme or plugin that has no GitHub Update URI header to its repository. Its updates then come from that GitHub branch, as with the header. A theme or plugin with the header keeps the header.', 'github-to-wordpress' ) . '</p>';
+		echo '<p><strong>' . esc_html__( 'Connect only your own repositories that nobody else can push to.', 'github-to-wordpress' ) . '</strong></p>';
+		settings_errors();
+		if ( empty( $items['themes'] ) && empty( $items['plugins'] ) ) {
+			echo '<p>' . esc_html__( 'Every installed theme and plugin already has a GitHub Update URI header, or is a single-file plugin.', 'github-to-wordpress' ) . '</p></div>';
+			return;
+		}
+		echo '<form method="post" action="options.php">';
+		settings_fields( self::OPTION );
+		do_settings_sections( self::PAGE );
+		submit_button();
+		echo '</form></div>';
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: github, updates, private repository, deployment, themes
 Requires at least: 6.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ GitHub to WordPress Updater connects the two. Point the theme or plugin to its r
 * Keeps the installed folder name, so the theme or plugin stays active after the update.
 * Sends the token only to the GitHub API of the repositories it manages.
 * Caches GitHub responses for an hour; **Check again** refreshes them at once.
-* One small PHP file, no settings page, no dependencies, no tracking. GPL.
+* One small PHP file with one settings screen, no dependencies, no tracking. GPL.
 
 = Connect a theme =
 
@@ -42,6 +42,10 @@ Add to the header of the main plugin file:
 `Update URI: https://github.com/owner/my-plugin`
 
 Updates come from the `main` branch. For another branch use `https://github.com/owner/my-plugin/tree/develop`. The files must be in the root of the repository. To release, raise `Version` and push.
+
+= Connect a theme or plugin without the header =
+
+A theme or plugin installed from a ZIP has no `Update URI` header. Open **Settings > GitHub to WordPress**, paste its GitHub URL next to it and save, for example `https://github.com/owner/my-theme/tree/main`. The settings screen lists only installed themes and plugins without a GitHub header; a header always wins over the settings. Leave the field empty to disconnect. Single-file plugins cannot be connected.
 
 == Installation ==
 
@@ -59,6 +63,10 @@ The plugin updates itself from GitHub the same way.
 Only with your own repositories. The owner of any repository you connect decides what code runs on your site: one push, and the next update gives that code full access to the database, users, files and passwords. The same happens if someone steals the owner's GitHub account.
 
 **Recommendation: connect only your own repositories that nobody else can push to. Plugins and themes from other people's GitHub repositories are strongly not recommended.** – Marcel, creator of the plugin
+
+= Can I update a theme that was installed from a ZIP? =
+
+Yes. Connect it on **Settings > GitHub to WordPress** with its GitHub URL. The plugin then checks the same `Version` header and downloads the same branch ZIP as for a theme with the `Update URI` header. The folder name stays the same.
 
 = Which token do I need for a private repository? =
 
@@ -86,6 +94,9 @@ Not yet. Updates come from a GitHub branch.
 2. The View details window, filled from the repository's readme.txt.
 
 == Changelog ==
+
+= 2.0.2 =
+* New: Settings > GitHub to WordPress connects an installed theme or plugin without a GitHub `Update URI` header to its repository.
 
 = 2.0.1 =
 * Fix: "Check again" on Dashboard > Updates now shows a new version right away instead of after the one-hour cache.
