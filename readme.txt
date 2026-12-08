@@ -76,7 +76,8 @@ Not yet. Updates come from a GitHub branch.
 
 == Screenshots ==
 
-1. A theme and a plugin from GitHub on the core Updates screen.
+1. A plugin from GitHub on the core Updates screen, with its icon and compatibility.
+2. The View details window, filled from the repository's readme.txt.
 
 == Changelog ==
 

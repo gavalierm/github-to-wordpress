@@ -236,7 +236,7 @@ final class WPGHU_Updater {
 		);
 		foreach ( $files as $f ) {
 			if ( isset( $f['name'], $map[ $f['name'] ] ) ) {
-				$out[ $map[ $f['name'] ][0] ][ $map[ $f['name'] ][1] ] = $base . $f['name'];
+				$out[ $map[ $f['name'] ][0] ][ $map[ $f['name'] ][1] ] = $base . $f['name'] . ( isset( $f['sha'] ) ? '?sha=' . substr( $f['sha'], 0, 8 ) : '' );
 			}
 		}
 		return $out;
@@ -320,7 +320,7 @@ final class WPGHU_Updater {
 				'package'      => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
 				'icons'        => $assets['icons'],
 				'banners'      => $assets['banners'],
-				'tested'       => isset( $readme['headers']['tested up to'] ) ? $readme['headers']['tested up to'] : '',
+				'tested'       => self::tested( $readme ),
 				'requires_php' => $info['data']['RequiresPHP'],
 			);
 			if ( version_compare( $remote, $info['version'], '>' ) ) {
@@ -369,7 +369,7 @@ final class WPGHU_Updater {
 				'homepage'      => $data['PluginURI'] ? $data['PluginURI'] : $url,
 				'requires'      => $data['RequiresWP'],
 				'requires_php'  => $data['RequiresPHP'],
-				'tested'        => isset( $readme['headers']['tested up to'] ) ? $readme['headers']['tested up to'] : '',
+				'tested'        => self::tested( $readme ),
 				'last_updated'  => is_array( $repo ) && ! empty( $repo['pushed_at'] ) ? $repo['pushed_at'] : '',
 				'download_link' => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
 				'sections'      => $sections,
@@ -378,6 +378,21 @@ final class WPGHU_Updater {
 			);
 		}
 		return $result;
+	}
+
+	/**
+	 * "Tested up to" from readme.txt; a major version such as 7.1 covers its minor releases, as on WordPress.org.
+	 *
+	 * @param array $readme Parsed readme.
+	 * @return string
+	 */
+	private static function tested( $readme ) {
+		$tested = isset( $readme['headers']['tested up to'] ) ? $readme['headers']['tested up to'] : '';
+		$wp     = get_bloginfo( 'version' );
+		if ( '' !== $tested && 0 === strpos( $wp, $tested . '.' ) ) {
+			return $wp;
+		}
+		return $tested;
 	}
 
 	/**
