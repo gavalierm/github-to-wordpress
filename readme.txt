@@ -4,7 +4,7 @@ Tags: github, updates, private repository, deployment, themes
 Requires at least: 6.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -86,6 +86,9 @@ Not yet. Updates come from a GitHub branch.
 2. The View details window, filled from the repository's readme.txt.
 
 == Changelog ==
+
+= 2.0.1 =
+* Fix: "Check again" on Dashboard > Updates now shows a new version right away instead of after the one-hour cache.
 
 = 2.0.0 =
 * New name: GitHub to WordPress Updater.

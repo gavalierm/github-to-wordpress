@@ -3,7 +3,7 @@
  * Plugin Name:       GitHub to WordPress Updater
  * Plugin URI:        https://github.com/gavalierm/github-to-wordpress
  * Description:       Update your themes and plugins from GitHub, public or private, through the native WordPress update screens. Uses the core Update URI header.
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Marcel Gavalier
@@ -47,7 +47,8 @@ final class GTWP_Updater {
 		add_filter( 'http_request_args', array( __CLASS__, 'auth' ), 10, 2 );
 		add_filter( 'upgrader_source_selection', array( __CLASS__, 'rename_source' ), 10, 4 );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'clear_cache' ) );
-		add_action( 'load-update-core.php', array( __CLASS__, 'force_check' ) );
+		// Priority 1: clear the cache before core checks for updates on the same hook (priority 10).
+		add_action( 'load-update-core.php', array( __CLASS__, 'force_check' ), 1 );
 	}
 
 	/**
