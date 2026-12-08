@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".wordpress-org/hero-github-to-wordpress.png" alt="GitHub to WordPress Updater: update your themes and plugins from GitHub" width="100%">
+  <img src=".wordpress-org/hero-github-to-wordpress-2.png" alt="GitHub to WordPress Updater: update your themes and plugins from GitHub" width="100%">
 </p>
 
 <p align="center">
