@@ -3,7 +3,7 @@
  * Plugin Name:       GitHub to WordPress Updater
  * Plugin URI:        https://github.com/gavalierm/github-to-wordpress
  * Description:       Update your themes and plugins from GitHub, public or private, through the native WordPress update screens. Uses the core Update URI header.
- * Version:           2.0.3
+ * Version:           2.0.4
  * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Marcel Gavalier
@@ -231,11 +231,16 @@ final class GTWP_Updater {
 
 	/**
 	 * The "Check again" button on Dashboard > Updates bypasses the cache.
+	 *
+	 * Core skips the theme and plugin check when the last one ran less than a minute ago,
+	 * so the update transients are deleted too and every click checks GitHub again.
 	 */
 	public static function force_check() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flag set by core.
 		if ( ! empty( $_GET['force-check'] ) ) {
 			self::clear_cache();
+			delete_site_transient( 'update_themes' );
+			delete_site_transient( 'update_plugins' );
 		}
 	}
 
@@ -393,7 +398,10 @@ final class GTWP_Updater {
 	}
 
 	/**
-	 * Offers the update of connected themes and keeps wordpress.org from answering for them.
+	 * Offers the update of every GitHub theme and keeps wordpress.org from answering for them.
+	 *
+	 * Core asks update_themes_github.com only after wordpress.org answered (3 s timeout); when that
+	 * request fails, this filter is the only place where the GitHub update is offered.
 	 *
 	 * @param object|false $value Update transient about to be saved.
 	 * @return object|false
@@ -402,7 +410,7 @@ final class GTWP_Updater {
 		if ( ! is_object( $value ) ) {
 			return $value;
 		}
-		foreach ( array_keys( self::managed()['connected']['themes'] ) as $stylesheet ) {
+		foreach ( array_keys( self::managed()['themes'] ) as $stylesheet ) {
 			if ( isset( $value->response[ $stylesheet ] ) ) {
 				unset( $value->response[ $stylesheet ] );
 			}
@@ -420,7 +428,7 @@ final class GTWP_Updater {
 	}
 
 	/**
-	 * Offers the update of connected plugins and keeps wordpress.org from answering for them.
+	 * Offers the update of every GitHub plugin and keeps wordpress.org from answering for them (see inject_themes).
 	 *
 	 * @param object|false $value Update transient about to be saved.
 	 * @return object|false
@@ -430,7 +438,7 @@ final class GTWP_Updater {
 			return $value;
 		}
 		$managed = self::managed();
-		foreach ( array_keys( $managed['connected']['plugins'] ) as $file ) {
+		foreach ( array_keys( $managed['plugins'] ) as $file ) {
 			if ( isset( $value->response[ $file ] ) ) {
 				unset( $value->response[ $file ] );
 			}
