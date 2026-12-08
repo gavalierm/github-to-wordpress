@@ -65,6 +65,8 @@ Update URI: https://github.com/you/client-theme
 
 Updates come from `main`. Another branch? Use `https://github.com/you/my-plugin/tree/develop`.
 
+**No header?** A theme or plugin installed from a ZIP can be connected without editing its files: open **Settings → GitHub to WordPress**, paste the repository URL next to it and save. A header, when present, always wins.
+
 **3. Private repository?** Add a read-only token to `wp-config.php`:
 
 ```php
@@ -83,7 +85,7 @@ define( 'GTWP_GITHUB_TOKEN', 'github_pat_...' );
 | 🎨 **Themes and plugins** | Both are supported, any number of them, each from its own repository and branch. |
 | 📄 **View details** | The core details window is filled from your `readme.txt`, with icon and banner from `.wordpress-org/`. |
 | 📁 **Keeps the folder name** | GitHub archives unpack to `owner-repo-sha/`; the plugin renames them back, so nothing gets deactivated or duplicated. |
-| ⚡ **Light** | One PHP file, no settings page, no dependencies, no tracking. GitHub responses are cached for an hour. |
+| ⚡ **Light** | One PHP file, one settings screen, no dependencies, no tracking. GitHub responses are cached for an hour. |
 | ♻️ **Updates itself** | The plugin points to its own repository, so new releases arrive the same way. |
 
 ## How it works
@@ -135,6 +137,12 @@ When the `Version` header on the branch is higher than the installed one (PHP `v
 <summary><b>Can I keep development files out of the site?</b></summary>
 
 Yes. Mark them `export-ignore` in `.gitattributes`. GitHub leaves them out of the ZIP that WordPress installs.
+</details>
+
+<details>
+<summary><b>Can I update a theme that was installed from a ZIP?</b></summary>
+
+Yes. Connect it on **Settings → GitHub to WordPress** with its GitHub URL. It then gets the same updates as a theme with the `Update URI` header.
 </details>
 
 <details>
