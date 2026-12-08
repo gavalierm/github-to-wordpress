@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".wordpress-org/banner-1544x500.png" alt="WP GitHub Updater: native WordPress updates straight from GitHub" width="100%">
+  <img src=".wordpress-org/social-preview.png" alt="WP GitHub Updater: native WordPress updates straight from GitHub" width="100%">
 </p>
 
 <p align="center">

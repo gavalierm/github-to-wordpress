@@ -228,11 +228,11 @@ final class WPGHU_Updater {
 		}
 		$base = 'https://raw.githubusercontent.com/' . $info['repo'] . '/' . rawurlencode( $info['branch'] ) . '/' . self::ASSETS . '/';
 		$map  = array(
-			'icon.svg'              => array( 'icons', 'svg' ),
-			'icon-128x128.png'      => array( 'icons', '1x' ),
-			'icon-256x256.png'      => array( 'icons', '2x' ),
-			'banner-772x250.png'    => array( 'banners', 'low' ),
-			'banner-1544x500.png'   => array( 'banners', 'high' ),
+			'icon.svg'            => array( 'icons', 'svg' ),
+			'icon-128x128.png'    => array( 'icons', '1x' ),
+			'icon-256x256.png'    => array( 'icons', '2x' ),
+			'banner-772x250.png'  => array( 'banners', 'low' ),
+			'banner-1544x500.png' => array( 'banners', 'high' ),
 		);
 		foreach ( $files as $f ) {
 			if ( isset( $f['name'], $map[ $f['name'] ] ) ) {
@@ -310,15 +310,18 @@ final class WPGHU_Updater {
 				continue;
 			}
 			$assets = self::assets( $info );
+			$readme = self::parse_readme( (string) self::remote_file( $info, 'readme.txt' ) );
 			$item   = (object) array(
-				'id'          => 'github.com/' . $info['repo'],
-				'slug'        => dirname( $file ),
-				'plugin'      => $file,
-				'new_version' => $remote,
-				'url'         => 'https://github.com/' . $info['repo'],
-				'package'     => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
-				'icons'       => $assets['icons'],
-				'banners'     => $assets['banners'],
+				'id'           => 'github.com/' . $info['repo'],
+				'slug'         => dirname( $file ),
+				'plugin'       => $file,
+				'new_version'  => $remote,
+				'url'          => 'https://github.com/' . $info['repo'],
+				'package'      => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
+				'icons'        => $assets['icons'],
+				'banners'      => $assets['banners'],
+				'tested'       => isset( $readme['headers']['tested up to'] ) ? $readme['headers']['tested up to'] : '',
+				'requires_php' => $info['data']['RequiresPHP'],
 			);
 			if ( version_compare( $remote, $info['version'], '>' ) ) {
 				$transient->response[ $file ] = $item;
@@ -388,7 +391,7 @@ final class WPGHU_Updater {
 			'headers'  => array(),
 			'sections' => array(),
 		);
-		$parts = preg_split( '/^==\s*(.+?)\s*==\s*$/m', str_replace( "\r\n", "\n", $text ), -1, PREG_SPLIT_DELIM_CAPTURE );
+		$parts = preg_split( '/^==\s*([^=].*?)\s*==\s*$/m', str_replace( "\r\n", "\n", $text ), -1, PREG_SPLIT_DELIM_CAPTURE );
 		if ( preg_match_all( '/^([A-Za-z ]+):\s*(.+)$/m', (string) array_shift( $parts ), $m, PREG_SET_ORDER ) ) {
 			foreach ( $m as $h ) {
 				$out['headers'][ strtolower( trim( $h[1] ) ) ] = trim( $h[2] );
@@ -396,8 +399,8 @@ final class WPGHU_Updater {
 		}
 		$count = count( $parts );
 		for ( $i = 0; $i + 1 < $count; $i += 2 ) {
-			$key = str_replace( ' ', '_', strtolower( $parts[ $i ] ) );
-			$key = 'frequently_asked_questions' === $key ? 'faq' : $key;
+			$key                     = str_replace( ' ', '_', strtolower( $parts[ $i ] ) );
+			$key                     = 'frequently_asked_questions' === $key ? 'faq' : $key;
 			$out['sections'][ $key ] = self::readme_html( $parts[ $i + 1 ] );
 		}
 		return $out;
