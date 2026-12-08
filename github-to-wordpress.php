@@ -1,20 +1,19 @@
 <?php
 /**
- * Plugin Name:       WP GitHub Updater
- * Plugin URI:        https://github.com/gavalierm/wp-github-updater
- * Description:       Native WordPress updates for themes and plugins hosted on GitHub, public or private. Add one header, push a new version, click Update.
- * Version:           1.1.0
- * Requires at least: 5.9
+ * Plugin Name:       GitHub to WordPress Updater
+ * Plugin URI:        https://github.com/gavalierm/github-to-wordpress
+ * Description:       Update your themes and plugins from GitHub, public or private, through the native WordPress update screens. Uses the core Update URI header.
+ * Version:           2.0.0
+ * Requires at least: 6.1
  * Requires PHP:      7.4
  * Author:            Marcel Gavalier
  * Author URI:        https://github.com/gavalierm
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       wp-github-updater
- * GitHub Plugin URI: https://github.com/gavalierm/wp-github-updater
- * Primary Branch:    main
+ * Text Domain:       github-to-wordpress
+ * Update URI:        https://github.com/gavalierm/github-to-wordpress
  *
- * @package WP_GitHub_Updater
+ * @package GitHub_To_WordPress
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,17 +21,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Offers updates of GitHub-hosted themes and plugins through the core update screens.
+ * Answers the core "Update URI" filters for github.com and installs the GitHub archive.
  */
-final class WPGHU_Updater {
+final class GTWP_Updater {
 
-	const CACHE    = 'wpghu_cache';
+	const CACHE    = 'gtwp_cache';
 	const TTL_OK   = 3600;
 	const TTL_FAIL = 600;
 	const ASSETS   = '.wordpress-org';
 
 	/**
-	 * Managed items: [ 'themes' => [ slug => info ], 'plugins' => [ file => info ] ].
+	 * Managed items: [ 'themes' => [ stylesheet => info ], 'plugins' => [ file => info ] ].
 	 *
 	 * @var array|null
 	 */
@@ -42,24 +41,13 @@ final class WPGHU_Updater {
 	 * Registers the hooks.
 	 */
 	public static function init() {
-		add_filter( 'extra_theme_headers', array( __CLASS__, 'headers' ) );
-		add_filter( 'extra_plugin_headers', array( __CLASS__, 'headers' ) );
-		add_filter( 'pre_set_site_transient_update_themes', array( __CLASS__, 'check_themes' ) );
-		add_filter( 'pre_set_site_transient_update_plugins', array( __CLASS__, 'check_plugins' ) );
+		add_filter( 'update_plugins_github.com', array( __CLASS__, 'plugin_update' ), 10, 3 );
+		add_filter( 'update_themes_github.com', array( __CLASS__, 'theme_update' ), 10, 3 );
 		add_filter( 'plugins_api', array( __CLASS__, 'plugin_information' ), 20, 3 );
 		add_filter( 'http_request_args', array( __CLASS__, 'auth' ), 10, 2 );
 		add_filter( 'upgrader_source_selection', array( __CLASS__, 'rename_source' ), 10, 4 );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'clear_cache' ) );
-	}
-
-	/**
-	 * Adds the GitHub headers to the theme and plugin headers WordPress reads.
-	 *
-	 * @param array $headers Extra headers.
-	 * @return array
-	 */
-	public static function headers( $headers ) {
-		return array_merge( (array) $headers, array( 'GitHub Theme URI', 'GitHub Plugin URI', 'Primary Branch' ) );
+		add_action( 'load-update-core.php', array( __CLASS__, 'force_check' ) );
 	}
 
 	/**
@@ -68,20 +56,23 @@ final class WPGHU_Updater {
 	 * @return string
 	 */
 	private static function token() {
-		return defined( 'WPGHU_GITHUB_TOKEN' ) ? (string) WPGHU_GITHUB_TOKEN : '';
+		return defined( 'GTWP_GITHUB_TOKEN' ) ? (string) GTWP_GITHUB_TOKEN : '';
 	}
 
 	/**
-	 * Turns "https://github.com/owner/repo(.git)" or "owner/repo" into "owner/repo".
+	 * Reads "https://github.com/owner/repo" or "https://github.com/owner/repo/tree/branch".
 	 *
-	 * @param string $uri Header value.
-	 * @return string
+	 * @param string $uri Update URI header.
+	 * @return array|null [ 'repo' => owner/repo, 'branch' => branch ]
 	 */
-	private static function parse_repo( $uri ) {
-		if ( preg_match( '~^(?:https?://github\.com/)?([\w.-]+)/([\w.-]+?)(?:\.git)?/?$~i', trim( (string) $uri ), $m ) ) {
-			return $m[1] . '/' . $m[2];
+	private static function parse_uri( $uri ) {
+		if ( preg_match( '~^https?://(?:www\.)?github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/tree/([^?#]+?))?/?$~i', trim( (string) $uri ), $m ) ) {
+			return array(
+				'repo'   => $m[1] . '/' . $m[2],
+				'branch' => ! empty( $m[3] ) ? $m[3] : 'main',
+			);
 		}
-		return '';
+		return null;
 	}
 
 	/**
@@ -96,7 +87,17 @@ final class WPGHU_Updater {
 	}
 
 	/**
-	 * Lists the themes and plugins that carry a GitHub header.
+	 * ZIP of the branch.
+	 *
+	 * @param array $info Managed item.
+	 * @return string
+	 */
+	private static function package( $info ) {
+		return self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) );
+	}
+
+	/**
+	 * Lists the themes and plugins whose Update URI points to GitHub.
 	 *
 	 * @return array
 	 */
@@ -108,30 +109,22 @@ final class WPGHU_Updater {
 			'themes'  => array(),
 			'plugins' => array(),
 		);
-		foreach ( wp_get_themes() as $slug => $theme ) {
-			$repo = self::parse_repo( $theme->get( 'GitHub Theme URI' ) );
-			if ( $repo ) {
-				$list['themes'][ $slug ] = array(
-					'repo'    => $repo,
-					'branch'  => $theme->get( 'Primary Branch' ) ? $theme->get( 'Primary Branch' ) : 'main',
-					'file'    => 'style.css',
-					'version' => $theme->get( 'Version' ),
-				);
+		foreach ( wp_get_themes() as $stylesheet => $theme ) {
+			$info = self::parse_uri( $theme->get( 'UpdateURI' ) );
+			if ( $info ) {
+				$list['themes'][ $stylesheet ] = $info + array( 'file' => 'style.css' );
 			}
 		}
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 		foreach ( get_plugins() as $file => $data ) {
-			$repo = self::parse_repo( isset( $data['GitHub Plugin URI'] ) ? $data['GitHub Plugin URI'] : '' );
+			$info = self::parse_uri( isset( $data['UpdateURI'] ) ? $data['UpdateURI'] : '' );
 			// A single-file plugin has no folder to replace, so it is skipped.
-			if ( $repo && '.' !== dirname( $file ) ) {
-				$list['plugins'][ $file ] = array(
-					'repo'    => $repo,
-					'branch'  => ! empty( $data['Primary Branch'] ) ? $data['Primary Branch'] : 'main',
-					'file'    => basename( $file ),
-					'version' => $data['Version'],
-					'data'    => $data,
+			if ( $info && '.' !== dirname( $file ) ) {
+				$list['plugins'][ $file ] = $info + array(
+					'file' => basename( $file ),
+					'data' => $data,
 				);
 			}
 		}
@@ -148,11 +141,21 @@ final class WPGHU_Updater {
 	}
 
 	/**
+	 * The "Check again" button on Dashboard > Updates bypasses the cache.
+	 */
+	public static function force_check() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flag set by core.
+		if ( ! empty( $_GET['force-check'] ) ) {
+			self::clear_cache();
+		}
+	}
+
+	/**
 	 * Cached GET request to the GitHub API.
 	 *
-	 * @param string $key  Cache key.
-	 * @param string $url  API URL.
-	 * @param bool   $raw  True for the raw file content, false for decoded JSON.
+	 * @param string $key Cache key.
+	 * @param string $url API URL.
+	 * @param bool   $raw True for the raw file content, false for decoded JSON.
 	 * @return mixed Body (string or array), or null when the request failed.
 	 */
 	private static function remote( $key, $url, $raw ) {
@@ -243,95 +246,61 @@ final class WPGHU_Updater {
 	}
 
 	/**
-	 * Starts an update check; false when WordPress is not checking yet.
+	 * Answers update_plugins_github.com: the version on the branch and its package.
 	 *
-	 * @param mixed $transient Update transient.
-	 * @return bool
+	 * @param array|false $update      Update so far.
+	 * @param array       $plugin_data Plugin headers.
+	 * @param string      $plugin_file Plugin file.
+	 * @return array|false
 	 */
-	private static function begin_check( $transient ) {
-		if ( ! is_object( $transient ) || empty( $transient->checked ) ) {
-			return false;
+	public static function plugin_update( $update, $plugin_data, $plugin_file ) {
+		$managed = self::managed();
+		if ( $update || ! isset( $managed['plugins'][ $plugin_file ] ) ) {
+			return $update;
 		}
-		// The "Check again" button on Dashboard > Updates bypasses the cache.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flag set by core.
-		if ( ! empty( $_GET['force-check'] ) ) {
-			self::clear_cache();
+		$info    = $managed['plugins'][ $plugin_file ];
+		$version = self::remote_version( $info );
+		if ( '' === $version ) {
+			return $update;
 		}
-		return true;
+		$readme = self::parse_readme( (string) self::remote_file( $info, 'readme.txt' ) );
+		$assets = self::assets( $info );
+		return array(
+			'slug'         => dirname( $plugin_file ),
+			'version'      => $version,
+			'url'          => 'https://github.com/' . $info['repo'],
+			'package'      => self::package( $info ),
+			'tested'       => self::tested( $readme ),
+			'requires_php' => $plugin_data['RequiresPHP'],
+			'icons'        => $assets['icons'],
+			'banners'      => $assets['banners'],
+		);
 	}
 
 	/**
-	 * Adds GitHub theme updates to the update transient.
+	 * Answers update_themes_github.com: the version on the branch and its package.
 	 *
-	 * @param object $transient Update transient.
-	 * @return object
+	 * @param array|false $update     Update so far.
+	 * @param array       $theme_data Theme headers.
+	 * @param string      $stylesheet Theme folder.
+	 * @return array|false
 	 */
-	public static function check_themes( $transient ) {
-		if ( ! self::begin_check( $transient ) ) {
-			return $transient;
+	public static function theme_update( $update, $theme_data, $stylesheet ) {
+		$managed = self::managed();
+		if ( $update || ! isset( $managed['themes'][ $stylesheet ] ) ) {
+			return $update;
 		}
-		foreach ( self::managed()['themes'] as $slug => $info ) {
-			$remote = self::remote_version( $info );
-			if ( '' === $remote ) {
-				continue;
-			}
-			$item = array(
-				'theme'        => $slug,
-				'new_version'  => $remote,
-				'url'          => 'https://github.com/' . $info['repo'],
-				'package'      => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
-				'requires'     => '',
-				'requires_php' => '',
-			);
-			if ( version_compare( $remote, $info['version'], '>' ) ) {
-				$transient->response[ $slug ] = $item;
-				unset( $transient->no_update[ $slug ] );
-			} else {
-				unset( $transient->response[ $slug ] );
-				$transient->no_update[ $slug ] = $item;
-			}
+		$info    = $managed['themes'][ $stylesheet ];
+		$version = self::remote_version( $info );
+		if ( '' === $version ) {
+			return $update;
 		}
-		return $transient;
-	}
-
-	/**
-	 * Adds GitHub plugin updates to the update transient.
-	 *
-	 * @param object $transient Update transient.
-	 * @return object
-	 */
-	public static function check_plugins( $transient ) {
-		if ( ! self::begin_check( $transient ) ) {
-			return $transient;
-		}
-		foreach ( self::managed()['plugins'] as $file => $info ) {
-			$remote = self::remote_version( $info );
-			if ( '' === $remote ) {
-				continue;
-			}
-			$assets = self::assets( $info );
-			$readme = self::parse_readme( (string) self::remote_file( $info, 'readme.txt' ) );
-			$item   = (object) array(
-				'id'           => 'github.com/' . $info['repo'],
-				'slug'         => dirname( $file ),
-				'plugin'       => $file,
-				'new_version'  => $remote,
-				'url'          => 'https://github.com/' . $info['repo'],
-				'package'      => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
-				'icons'        => $assets['icons'],
-				'banners'      => $assets['banners'],
-				'tested'       => self::tested( $readme ),
-				'requires_php' => $info['data']['RequiresPHP'],
-			);
-			if ( version_compare( $remote, $info['version'], '>' ) ) {
-				$transient->response[ $file ] = $item;
-				unset( $transient->no_update[ $file ] );
-			} else {
-				unset( $transient->response[ $file ] );
-				$transient->no_update[ $file ] = $item;
-			}
-		}
-		return $transient;
+		return array(
+			'theme'   => $stylesheet,
+			'version' => $version,
+			'url'     => 'https://github.com/' . $info['repo'],
+			'package' => self::package( $info ),
+		);
 	}
 
 	/**
@@ -350,13 +319,11 @@ final class WPGHU_Updater {
 			if ( dirname( $file ) !== $args->slug ) {
 				continue;
 			}
-			$data   = $info['data'];
-			$readme = self::parse_readme( (string) self::remote_file( $info, 'readme.txt' ) );
-			$remote = self::remote_version( $info );
-			$repo   = self::remote( 'repo|' . $info['repo'], self::api( $info['repo'] ), false );
-			$assets = self::assets( $info );
-			$url    = 'https://github.com/' . $info['repo'];
-
+			$data     = $info['data'];
+			$readme   = self::parse_readme( (string) self::remote_file( $info, 'readme.txt' ) );
+			$remote   = self::remote_version( $info );
+			$repo     = self::remote( 'repo|' . $info['repo'], self::api( $info['repo'] ), false );
+			$assets   = self::assets( $info );
 			$sections = $readme['sections'];
 			if ( empty( $sections['description'] ) ) {
 				$sections = array( 'description' => '<p>' . esc_html( $data['Description'] ) . '</p>' ) + $sections;
@@ -364,14 +331,14 @@ final class WPGHU_Updater {
 			return (object) array(
 				'name'          => $data['Name'],
 				'slug'          => $args->slug,
-				'version'       => '' !== $remote ? $remote : $info['version'],
+				'version'       => '' !== $remote ? $remote : $data['Version'],
 				'author'        => $data['AuthorURI'] ? '<a href="' . esc_url( $data['AuthorURI'] ) . '">' . esc_html( $data['AuthorName'] ) . '</a>' : esc_html( $data['AuthorName'] ),
-				'homepage'      => $data['PluginURI'] ? $data['PluginURI'] : $url,
+				'homepage'      => $data['PluginURI'] ? $data['PluginURI'] : 'https://github.com/' . $info['repo'],
 				'requires'      => $data['RequiresWP'],
 				'requires_php'  => $data['RequiresPHP'],
 				'tested'        => self::tested( $readme ),
 				'last_updated'  => is_array( $repo ) && ! empty( $repo['pushed_at'] ) ? $repo['pushed_at'] : '',
-				'download_link' => self::api( $info['repo'], '/zipball/' . rawurlencode( $info['branch'] ) ),
+				'download_link' => self::package( $info ),
 				'sections'      => $sections,
 				'banners'       => $assets['banners'],
 				'icons'         => $assets['icons'],
@@ -516,13 +483,13 @@ final class WPGHU_Updater {
 		}
 		if ( ! $wp_filesystem->move( $source, $target, true ) ) {
 			return new WP_Error(
-				'wpghu_rename',
+				'gtwp_rename',
 				/* translators: %s: folder name. */
-				sprintf( __( 'WP GitHub Updater could not rename the downloaded folder to %s.', 'wp-github-updater' ), $folder )
+				sprintf( __( 'GitHub to WordPress Updater could not rename the downloaded folder to %s.', 'github-to-wordpress' ), $folder )
 			);
 		}
 		return $target;
 	}
 }
 
-WPGHU_Updater::init();
+GTWP_Updater::init();

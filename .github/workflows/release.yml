@@ -15,21 +15,21 @@ jobs:
 
       - name: Check that the tag matches the plugin version
         run: |
-          version=$(sed -n 's/^ \* Version: *//p' wp-github-updater.php | tr -d '[:space:]')
+          version=$(sed -n 's/^ \* Version: *//p' github-to-wordpress.php | tr -d '[:space:]')
           stable=$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '[:space:]')
           tag=${GITHUB_REF_NAME#v}
           echo "tag=$tag header=$version readme=$stable"
           [ "$tag" = "$version" ] && [ "$tag" = "$stable" ]
 
-      - name: Build wp-github-updater.zip
+      - name: Build github-to-wordpress.zip
         run: |
-          mkdir -p build/wp-github-updater
-          cp wp-github-updater.php uninstall.php readme.txt LICENSE build/wp-github-updater/
-          cd build && zip -r ../wp-github-updater.zip wp-github-updater
+          mkdir -p build/github-to-wordpress
+          cp github-to-wordpress.php uninstall.php readme.txt LICENSE build/github-to-wordpress/
+          cd build && zip -r ../github-to-wordpress.zip github-to-wordpress
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk -v v="= ${GITHUB_REF_NAME#v} =" '$0==v{f=1;next} /^= /{f=0} f' readme.txt)
-          gh release create "$GITHUB_REF_NAME" wp-github-updater.zip --title "$GITHUB_REF_NAME" --notes "$notes"
+          gh release create "$GITHUB_REF_NAME" github-to-wordpress.zip --title "$GITHUB_REF_NAME" --notes "$notes"

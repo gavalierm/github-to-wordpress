@@ -1,53 +1,51 @@
-=== WP GitHub Updater ===
+=== GitHub to WordPress Updater ===
 Contributors: gavalierm
-Tags: github, updater, updates, private repository, deployment
-Requires at least: 5.9
+Tags: github, updates, private repository, deployment, themes
+Requires at least: 6.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Native WordPress updates for themes and plugins hosted on GitHub, public or private. One header, push, click Update.
+Update your themes and plugins from GitHub, public or private, through the native WordPress update screens.
 
 == Description ==
 
 You keep your theme or plugin on GitHub. Your client's site should get the new version without FTP, without SSH and without a paid license.
 
-WP GitHub Updater teaches WordPress where your code lives. Add one header to the theme or plugin, raise the `Version` and push. The site shows the update on **Dashboard > Updates** like any other update, with the familiar **Update now** button.
+GitHub to WordPress Updater connects the two. Point the theme or plugin to its repository with the core `Update URI` header, raise the `Version` and push. The site shows the update on **Dashboard > Updates** like any other update, with the familiar **Update now** button.
 
 = Features =
 
 * Updates **themes and plugins** from GitHub through the core update screens.
 * Works with **private repositories** (one read-only token in `wp-config.php`).
-* **Zero configuration UI**: everything lives in headers you already know from Git Updater.
+* Built on the core **Update URI** header (WordPress 5.8 for plugins, 6.1 for themes), so WordPress.org never overwrites your code with a plugin of the same name.
 * **View details** window filled from your `readme.txt`, with icon and banner from `.wordpress-org/`.
 * Keeps the installed folder name, so the theme or plugin stays active after the update.
 * Sends the token only to the GitHub API of the repositories it manages.
 * Caches GitHub responses for an hour; **Check again** refreshes them at once.
-* One small PHP file, no dependencies, no tracking, no ads. GPL.
+* One small PHP file, no settings page, no dependencies, no tracking. GPL.
 
-= Prepare a theme =
+= Connect a theme =
 
 Add to the header of `style.css`:
 
-`GitHub Theme URI: https://github.com/owner/my-theme`
-`Primary Branch: main`
+`Update URI: https://github.com/owner/my-theme`
 
-= Prepare a plugin =
+= Connect a plugin =
 
 Add to the header of the main plugin file:
 
-`GitHub Plugin URI: https://github.com/owner/my-plugin`
-`Primary Branch: main`
+`Update URI: https://github.com/owner/my-plugin`
 
-The files must be in the root of the repository. To release, raise `Version` and push to the branch.
+Updates come from the `main` branch. For another branch use `https://github.com/owner/my-plugin/tree/develop`. The files must be in the root of the repository. To release, raise `Version` and push.
 
 == Installation ==
 
-1. Download `wp-github-updater.zip` from the [latest release](https://github.com/gavalierm/wp-github-updater/releases/latest).
+1. Download `github-to-wordpress.zip` from the [latest release](https://github.com/gavalierm/github-to-wordpress/releases/latest).
 2. Go to **Plugins > Add New > Upload Plugin**, upload the ZIP and activate it.
-3. For private repositories add a token to `wp-config.php`: `define( 'WPGHU_GITHUB_TOKEN', 'github_pat_...' );`
+3. For private repositories add a token to `wp-config.php`: `define( 'GTWP_GITHUB_TOKEN', 'github_pat_...' );`
 4. Open **Dashboard > Updates** and click **Check again**.
 
 The plugin updates itself from GitHub the same way.
@@ -81,10 +79,14 @@ Not yet. Updates come from a GitHub branch.
 
 == Changelog ==
 
+= 2.0.0 =
+* New name: GitHub to WordPress Updater.
+* Uses the core `Update URI` header and the `update_plugins_github.com` / `update_themes_github.com` filters. Requires WordPress 6.1.
+* Token constant `GTWP_GITHUB_TOKEN`.
+
 = 1.1.0 =
 * "View details" window from readme.txt, with icon and banner.
 * Plugin icons on the Updates screen for public repositories.
-* WordPress coding standards, uninstall cleanup.
 
 = 1.0.0 =
 * First release: theme and plugin updates from public and private GitHub repositories.

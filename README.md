@@ -1,19 +1,19 @@
 <p align="center">
-  <img src=".wordpress-org/social-preview.png" alt="WP GitHub Updater: native WordPress updates straight from GitHub" width="100%">
+  <img src=".wordpress-org/social-preview.png" alt="GitHub to WordPress Updater: update your themes and plugins from GitHub" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/gavalierm/wp-github-updater/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/gavalierm/wp-github-updater?label=release&color=2f81f7"></a>
-  <img alt="WordPress 5.9+" src="https://img.shields.io/badge/WordPress-5.9%2B-21759b?logo=wordpress">
+  <a href="https://github.com/gavalierm/github-to-wordpress/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/gavalierm/github-to-wordpress?label=release&color=2f81f7"></a>
+  <img alt="WordPress 6.1+" src="https://img.shields.io/badge/WordPress-6.1%2B-21759b?logo=wordpress">
   <img alt="PHP 7.4+" src="https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white">
   <a href="LICENSE"><img alt="License GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-3fb950"></a>
-  <a href="https://github.com/gavalierm/wp-github-updater/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/gavalierm/wp-github-updater?style=flat&color=f6c445"></a>
+  <a href="https://github.com/gavalierm/github-to-wordpress/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/gavalierm/github-to-wordpress?style=flat&color=f6c445"></a>
 </p>
 
 <h3 align="center">Push to GitHub. Click <em>Update now</em> in WordPress. Done.</h3>
 
 <p align="center">
-  A free, single-file plugin that gives your GitHub-hosted <b>themes and plugins</b> the same one-click updates as anything from WordPress.org,
+  A free, single-file plugin that brings your <b>themes and plugins from GitHub to WordPress</b> with the same one-click updates as anything from WordPress.org,
   <b>private repositories included</b>. No FTP, no SSH, no license keys.
 </p>
 
@@ -21,9 +21,9 @@
 
 ## Why
 
-You build a theme or plugin for a client and keep it on GitHub. Every change then means FTP uploads, SSH access to someone else's hosting, or a paid updater.
+You build a theme or plugin for a client and keep it on GitHub. Every change then means FTP uploads, SSH access to someone else's hosting, or a paid service.
 
-WP GitHub Updater makes WordPress itself watch your repository. Raise the `Version`, push, and the site offers the update on **Dashboard → Updates**, right next to core and WordPress.org updates.
+GitHub to WordPress Updater makes WordPress itself watch your repository. Raise the `Version`, push, and the site offers the update on **Dashboard → Updates**, right next to core and WordPress.org updates.
 
 <p align="center">
   <img src=".wordpress-org/screenshot-1.png" alt="A plugin from GitHub on the WordPress Updates screen" width="85%">
@@ -36,34 +36,34 @@ WP GitHub Updater makes WordPress itself watch your repository. Raise the `Versi
 
 ## Quick start
 
-**1. Install the plugin** – download [`wp-github-updater.zip`](https://github.com/gavalierm/wp-github-updater/releases/latest/download/wp-github-updater.zip), then *Plugins → Add New → Upload Plugin* and activate.
+**1. Install the plugin** – download [`github-to-wordpress.zip`](https://github.com/gavalierm/github-to-wordpress/releases/latest/download/github-to-wordpress.zip), then *Plugins → Add New → Upload Plugin* and activate.
 
-**2. Point your theme or plugin to its repository** – add two lines to the header:
+**2. Point your theme or plugin to its repository** – one line in the header, the core `Update URI` field:
 
 ```css
 /* style.css of your theme */
 /*
-Theme Name:       Client Theme
-Version:          2.1.0
-GitHub Theme URI: https://github.com/you/client-theme
-Primary Branch:   main
+Theme Name: Client Theme
+Version:    2.1.0
+Update URI: https://github.com/you/client-theme
 */
 ```
 
 ```php
 <?php
 /**
- * Plugin Name:       My Plugin
- * Version:           1.5.0
- * GitHub Plugin URI: https://github.com/you/my-plugin
- * Primary Branch:    main
+ * Plugin Name: My Plugin
+ * Version:     1.5.0
+ * Update URI:  https://github.com/you/my-plugin
  */
 ```
+
+Updates come from `main`. Another branch? Use `https://github.com/you/my-plugin/tree/develop`.
 
 **3. Private repository?** Add a read-only token to `wp-config.php`:
 
 ```php
-define( 'WPGHU_GITHUB_TOKEN', 'github_pat_...' );
+define( 'GTWP_GITHUB_TOKEN', 'github_pat_...' );
 ```
 
 **4. Release** – bump `Version`, `git push`. The site shows the update within an hour, or right away after *Check again*.
@@ -73,21 +73,22 @@ define( 'WPGHU_GITHUB_TOKEN', 'github_pat_...' );
 |   |   |
 |---|---|
 | 🔄 **Native updates** | Uses the core update screens, bulk updates and the *Update now* button. Nothing new to learn. |
+| 🧩 **Built on core** | Uses the official `Update URI` header and the `update_plugins_github.com` / `update_themes_github.com` filters. WordPress.org never overwrites your code with a plugin of the same name. |
 | 🔒 **Private repos** | One fine-grained, read-only token. It is sent only to the GitHub API of the repositories this plugin manages. |
 | 🎨 **Themes and plugins** | Both are supported, any number of them, each from its own repository and branch. |
 | 📄 **View details** | The core details window is filled from your `readme.txt`, with icon and banner from `.wordpress-org/`. |
 | 📁 **Keeps the folder name** | GitHub archives unpack to `owner-repo-sha/`; the plugin renames them back, so nothing gets deactivated or duplicated. |
 | ⚡ **Light** | One PHP file, no settings page, no dependencies, no tracking. GitHub responses are cached for an hour. |
-| 🤝 **Git Updater headers** | Uses the same `GitHub Theme URI`, `GitHub Plugin URI` and `Primary Branch` headers, so existing projects work as they are. |
-| ♻️ **Updates itself** | The plugin is managed by its own header, so new releases arrive the same way. |
+| ♻️ **Updates itself** | The plugin points to its own repository, so new releases arrive the same way. |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[WordPress checks for updates] --> B[Reads Version of style.css / plugin file<br/>on the GitHub branch]
-    B -->|higher than installed| C[Update offered on Dashboard → Updates]
-    C --> D[Downloads the branch ZIP<br/>and keeps the folder name]
+    A[WordPress checks for updates] --> B[Update URI points to github.com]
+    B --> C[Reads Version of style.css / plugin file<br/>on the branch]
+    C -->|higher than installed| D[Update offered on Dashboard → Updates]
+    D --> E[Downloads the branch ZIP<br/>and keeps the folder name]
 ```
 
 ## Token for private repositories
@@ -127,12 +128,12 @@ Not yet. Updates come from a GitHub branch. Issues and pull requests are welcome
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome in [Issues](https://github.com/gavalierm/wp-github-updater/issues). To publish a release, update `Version` in the plugin header, `Stable tag` and the changelog in `readme.txt`, then push a tag `vX.Y.Z`. The release workflow builds `wp-github-updater.zip`.
+Bug reports, ideas and pull requests are welcome in [Issues](https://github.com/gavalierm/github-to-wordpress/issues). To publish a release, update `Version` in the plugin header, `Stable tag` and the changelog in `readme.txt`, then push a tag `vX.Y.Z`. The release workflow builds `github-to-wordpress.zip`.
 
 ---
 
 <p align="center">
-  If it saves you an FTP session, please <a href="https://github.com/gavalierm/wp-github-updater/stargazers">⭐ star the repository</a>. It helps others find it.
+  If it saves you an FTP session, please <a href="https://github.com/gavalierm/github-to-wordpress/stargazers">⭐ star the repository</a>. It helps others find it.
 </p>
 
 <p align="center"><sub>GPL-2.0-or-later · made by <a href="https://github.com/gavalierm">@gavalierm</a></sub></p>
